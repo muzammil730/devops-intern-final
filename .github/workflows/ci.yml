@@ -1,0 +1,138 @@
+
+name: DevOps CI/CD
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+env:
+  IMAGE_NAME: ghcr.io/muzammil730/devops-intern-final
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: ShellCheck
+        run: |
+          docker run --rm -v "$PWD:/mnt" \
+            koalaman/shellcheck:v0.10.0 \
+            /mnt/scripts/sysinfo.sh \
+            /mnt/scripts/healthcheck.sh
+
+      - name: Hadolint
+        run: |
+          docker run --rm -i hadolint/hadolint:v2.12.0 \
+            < app/Dockerfile
+
+  build:
+    needs: lint
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Build Docker image
+        run: |
+          docker build \
+            --build-arg BUILD_SHA="${GITHUB_SHA}" \
+            --build-arg BUILD_DATE="$(date -u +%F)" \
+            -t devops-app:${GITHUB_SHA} ./app
+
+      - name: Check image size
+        run: |
+          SIZE=$(docker image inspect devops-app:${GITHUB_SHA} --format '{{.Size}}')
+          echo "Image size: $SIZE bytes"
+          test "$SIZE" -lt 60000000
+
+      - name: Export Docker image
+        run: docker save devops-app:${GITHUB_SHA} -o image.tar
+
+      - name: Upload image artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: docker-image
+          path: image.tar
+          retention-days: 1
+
+  test:
+    needs: build
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Download image artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: docker-image
+
+      - name: Load Docker image
+        run: docker load -i image.tar
+
+      - name: Start container
+        run: |
+          docker run -d --name devops-nginx \
+            -p 8080:8080 devops-app:${GITHUB_SHA}
+
+      - name: Wait for application
+        run: |
+          curl --fail --retry 10 --retry-delay 2 \
+            --retry-connrefused http://localhost:8080/healthz
+
+      - name: Run healthcheck
+        run: |
+          bash scripts/healthcheck.sh http://localhost:8080/healthz
+
+      - name: Verify non-root user
+        run: |
+          UID_VALUE=$(docker exec devops-nginx id -u)
+          test "$UID_VALUE" -ne 0
+
+      - name: Container logs and cleanup
+        if: always()
+        run: |
+          docker logs devops-nginx || true
+          docker rm -f devops-nginx || true
+
+  publish:
+    needs: test
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+
+    permissions:
+      contents: read
+      packages: write
+
+    steps:
+      - name: Download image artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: docker-image
+
+      - name: Load Docker image
+        run: docker load -i image.tar
+
+      - name: Login to GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Tag and publish image
+        run: |
+          docker tag devops-app:${GITHUB_SHA} ${IMAGE_NAME}:${GITHUB_SHA}
+          docker tag devops-app:${GITHUB_SHA} ${IMAGE_NAME}:latest
+          docker push ${IMAGE_NAME}:${GITHUB_SHA}
+          docker push ${IMAGE_NAME}:latest
