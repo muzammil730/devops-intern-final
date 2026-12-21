@@ -1,4 +1,4 @@
-# DevOps Final Assessment
+﻿# DevOps Final Assessment
 
 [![DevOps CI/CD](https://github.com/muzammil730/devops-intern-final/actions/workflows/ci.yml/badge.svg)](https://github.com/muzammil730/devops-intern-final/actions/workflows/ci.yml)
 
@@ -39,25 +39,25 @@ and forwards them to Loki for centralized querying.
 
 ```text
 .
-├── .github/workflows/ci.yml
-├── app/
-│   ├── Dockerfile
-│   ├── index.html
-│   └── nginx.conf
-├── scripts/
-│   ├── healthcheck.sh
-│   └── sysinfo.sh
-├── nomad/
-│   └── nginx-app.nomad.hcl
-├── monitoring/
-│   ├── docker-compose.yml
-│   ├── prometheus.yml
-│   ├── grafana-dashboard.json
-│   ├── loki-config.yaml
-│   └── promtail-config.yaml
-├── docs/screenshots/
-├── loki_setup.md
-└── README.md
+â”œâ”€â”€ .github/workflows/ci.yml
+â”œâ”€â”€ app/
+â”‚   â”œâ”€â”€ Dockerfile
+â”‚   â”œâ”€â”€ index.html
+â”‚   â””â”€â”€ nginx.conf
+â”œâ”€â”€ scripts/
+â”‚   â”œâ”€â”€ healthcheck.sh
+â”‚   â””â”€â”€ sysinfo.sh
+â”œâ”€â”€ nomad/
+â”‚   â””â”€â”€ nginx-app.nomad.hcl
+â”œâ”€â”€ monitoring/
+â”‚   â”œâ”€â”€ docker-compose.yaml
+â”‚   â”œâ”€â”€ prometheus.yml
+â”‚   â”œâ”€â”€ grafana-dashboard.json
+â”‚   â”œâ”€â”€ loki-config.yaml
+â”‚   â””â”€â”€ promtail-config.yaml
+â”œâ”€â”€ docs/screenshots/
+â”œâ”€â”€ monitoring/loki_setup.md
+â””â”€â”€ README.md
 ```
 
 ## Prerequisites
@@ -147,7 +147,7 @@ to access the application.
 Start the monitoring stack:
 
 ```bash
-docker compose -f monitoring/docker-compose.yml up -d
+docker compose -f monitoring/docker-compose.yaml up -d
 ```
 
 Local interfaces:
@@ -178,7 +178,7 @@ forwards its logs to Loki.
 Grafana Explore supports querying application logs
 and filtering HTTP 404 responses.
 
-See [Loki Setup](loki_setup.md) for configuration
+See [Loki Setup](monitoring/loki_setup.md) for configuration
 and validation instructions.
 
 ![Application Logs](docs/screenshots/grafana-loki-explore.png)
@@ -206,3 +206,28 @@ high availability and secret management.
 ## Author
 
 Muzammil Ansari
+
+
+**Submission Date:** 22 December 2026
+
+## Troubleshooting
+
+### 1. Git Dubious Ownership
+Git reported a dubious ownership error when accessing
+the Windows repository from WSL2.
+
+Resolution: Added the repository to Git's safe directory
+configuration.
+
+### 2. Git Author Identity
+Git commits failed because the author name and email
+were not configured in WSL2.
+
+Resolution: Configured the Git username and email
+using global Git settings.
+
+### 3. GitHub Authentication
+Git push from WSL2 prompted for GitHub credentials.
+
+Resolution: Used Windows PowerShell with the existing
+GitHub authentication to successfully push the changes.

@@ -1,4 +1,4 @@
-# Centralized Logging with Loki and Promtail
+﻿# Centralized Logging with Loki and Promtail
 
 ## Architecture
 
@@ -16,7 +16,7 @@ NGINX Container -> Promtail -> Loki -> Grafana
 ## Start the Logging Stack
 
 ```bash
-docker compose -f monitoring/docker-compose.yml up -d
+docker compose -f monitoring/docker-compose.yaml up -d
 ```
 
 ## Verify Loki
@@ -65,9 +65,9 @@ and HTTP 404 for invalid paths.
 
 ## Validation Evidence
 
-![NGINX Logs](docs/screenshots/grafana-loki-explore.png)
+![NGINX Logs](../docs/screenshots/grafana-loki-explore.png)
 
-![Filtered HTTP 404 Logs](docs/screenshots/grafana-loki-404.png)
+![Filtered HTTP 404 Logs](../docs/screenshots/grafana-loki-404.png)
 
 ## Security and Limitations
 
@@ -80,3 +80,4 @@ security controls in production.
 
 Promtail is a legacy log collector. Grafana Alloy is
 recommended for new production deployments.
+
